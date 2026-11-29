@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Слепая печать</title>
+<style>
+/*  Светлая тема (по умолчанию)  */
+:root{--bg:#f3f4f9;--box:#e9e9f3;--card:#fff;--ink:#1c1b2e;--mute:#8a89a3;--acc:#6b63d6;--accbg:#e8e6fb;--ok:#3f9b63;--bad:#e0623d;--badbg:#fdeadf;--key:#f4f4fa;--keyb:#e3e3ef;color-scheme:light}
+/*  Тёмная тема: включается, когда у <html> стоит data-theme="dark"  */
+:root[data-theme="dark"]{--bg:#14131f;--box:#2f2e47;--card:#1f1e2e;--ink:#eeeefa;--mute:#9c9bb8;--acc:#9a94f0;--accbg:#33305a;--ok:#62c48a;--bad:#ff8a66;--badbg:#4a2a22;--key:#2a2940;--keyb:#383754;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 "Manrope","Segoe UI",system-ui,sans-serif;transition:background .25s,color .25s}
+
+.wrap{min-height:100vh;display:flex;flex-direction:column;padding:28px clamp(16px,4vw,56px)}
+header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:20px;gap:12px}
+h1{margin:0;font-size:30px;font-weight:800}
+header p{margin:4px 0 0;color:var(--mute);font-size:14px}
+.hr{display:flex;align-items:center;gap:12px}
+.stage{color:var(--ok);font-weight:700;font-size:14px}
+.tbtn{border:1px solid var(--keyb);background:var(--card);color:var(--ink);border-radius:12px;height:38px;padding:0 14px;cursor:pointer;font:inherit;font-size:14px}
+
+.card{background:var(--card);border-radius:24px;padding:22px 28px;margin-bottom:20px;box-shadow:0 2px 14px rgba(60,50,120,.07);transition:background .25s}
+.card.grow{flex:1;display:flex;flex-direction:column;margin-bottom:0}
+
+.top{display:flex;justify-content:space-between;color:var(--mute);font-size:13px}
+.top b{color:var(--ink)}
+
+/*  Строка с буквами: серые плитки, текущая с фиолетовой рамкой  */
+.line{display:flex;justify-content:flex-start;gap:14px;margin:34px 0 36px;padding:6px;overflow:hidden}
+.ch{width:clamp(34px,4.4vw,62px);height:clamp(40px,5.2vw,68px);flex:none;border-radius:16px;display:grid;place-items:center;font-size:clamp(18px,2.4vw,30px);font-weight:700;color:var(--mute);border:2px solid transparent;background:var(--box)}
+.ch.ok{color:var(--ok)}
+.ch.cur{color:var(--acc);background:var(--accbg);border-color:var(--acc);transform:scale(1.06)}
+.ch.cur.shake{animation:sh .2s;border-color:var(--bad);color:var(--bad)}
+@keyframes sh{25%{translate:-6px}75%{translate:6px}}
+
+.stats{display:flex;gap:12px;flex-wrap:wrap}
+.pill{padding:8px 16px;border-radius:14px;background:var(--key);font-size:13px;color:var(--mute)}
+.pill b{color:var(--ink);margin-left:8px;font-size:15px}
+.pill.a{background:var(--accbg)}
+.pill.e{background:var(--badbg)}
+
+.kh{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.kh h2{margin:0;font-size:18px}
+.kh small{color:var(--mute)}
+.next{background:var(--badbg);color:var(--bad);font-weight:700;font-size:13px;padding:7px 16px;border-radius:14px}
+
+.kb{flex:1;display:flex;flex-direction:column;gap:8px;margin-top:20px;min-height:260px}
+.row{flex:1;display:flex;gap:8px}
+.k{flex:1;min-height:40px;border-radius:12px;background:var(--key);border:1px solid var(--keyb);display:grid;place-items:center;font-size:clamp(14px,1.8vw,22px);font-weight:400;color:var(--mute);text-transform:uppercase;;transition:background .1s}
+.k.hot{background:var(--card);color:var(--acc);font-weight:800;border-color:var(--acc);box-shadow:0 0 0 4px var(--accbg),0 6px 16px rgba(107,99,214,.3)}
+.k.press{background:var(--accbg)}
+.k.err{background:var(--badbg);border-color:var(--bad)}
+
+.ov{position:fixed;inset:0;background:rgba(20,19,40,.45);display:none;place-items:center;z-index:20;padding:20px}
+.ov.show{display:grid}
+.modal{background:var(--card);border-radius:24px;padding:30px;max-width:380px;width:100%;text-align:center}
+.modal h2{margin:0 0 6px}
+.modal p{color:var(--mute);margin:0 0 16px}
+.res{display:flex;justify-content:center;gap:10px;margin-bottom:22px;flex-wrap:wrap}
+.btn{background:var(--acc);color:#fff;border:0;border-radius:14px;padding:12px 22px;font:inherit;font-weight:700;cursor:pointer}
+.btn.g{background:var(--key);color:var(--ink);margin-left:6px}
+
+@media(max-width:640px){.line{gap:6px}.row,.kb{gap:4px}.k{border-radius:6px}.card{padding:16px}.tbtn{padding:0 10px}.ch{border-radius:10px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div><h1 id="title">Вспомним прошлое</h1><p>Старайся не смотреть на клавиатуру</p></div>
+    <div class="hr">
+      <button class="tbtn" id="theme" aria-label="Сменить тему">🌙 Тёмная</button>
+      <button class="tbtn" id="snd" aria-label="Звук">🔊 Мягкий</button>
+      <div class="stage" id="stage">Этап 1/6</div>
+    </div>
+  </header>
+
+  <section class="card">
+    <div class="top"><span>Печатай текст в своём темпе</span><b id="time">00:00</b></div>
+    <div class="line" id="line"></div>
+    <div class="stats">
+      <span class="pill">Скорость<b id="spd">0 зн/мин</b></span>
+      <span class="pill a">Точность<b id="acc">100%</b></span>
+      <span class="pill e">Ошибки<b id="err">0</b></span>
+    </div>
+  </section>
+
+  <section class="card grow">
+    <div class="kh">
+      <h2>Клавиатура</h2>
+      <span class="next" id="next">Следующая клавиша: А</span>
+    </div>
+    <div class="kb" id="kb"></div>
+  </section>
+</div>
+
+<div class="ov" id="ov">
+  <div class="modal">
+    <h2 id="mh">Этап пройден</h2><p id="mp"></p>
+    <div class="res" id="mr"></div>
+    <button class="btn" id="mn">Дальше</button><button class="btn g" id="mrp">Повторить</button>
+  </div>
+</div>
+
+<script>
+// ---------- Данные ----------
+const ROWS=[["ё","1","2","3","4","5","6","7","8","9","0","-","=","⌫|2"],["Tab|1.5","й","ц","у","к","е","н","г","ш","щ","з","х","ъ","\\|1.5"],["Caps|1.8","ф","ы","в","а","п","р","о","л","д","ж","э","Enter|2.2"],["Shift|2.3","я","ч","с","м","и","т","ь","б","ю",".","Shift|2.3"],["Ctrl|1.4","Alt|1.4","Пробел|7","Alt|1.4","Ctrl|1.4"]];
+const CODES={KeyQ:"й",KeyW:"ц",KeyE:"у",KeyR:"к",KeyT:"е",KeyY:"н",KeyU:"г",KeyI:"ш",KeyO:"щ",KeyP:"з",BracketLeft:"х",BracketRight:"ъ",KeyA:"ф",KeyS:"ы",KeyD:"в",KeyF:"а",KeyG:"п",KeyH:"р",KeyJ:"о",KeyK:"л",KeyL:"д",Semicolon:"ж",Quote:"э",KeyZ:"я",KeyX:"ч",KeyC:"с",KeyV:"м",KeyB:"и",KeyN:"т",KeyM:"ь",Comma:"б",Period:"ю",Space:" "};
+const STAGES=[
+{t:"Вспомним прошлое",l:"таон",m:"pat"},
+{t:"Домашний ряд",l:"фывапролджо",m:"rnd"},
+{t:"Верхний ряд",l:"йцукенгшщзхавоп",m:"rnd"},
+{t:"Нижний ряд",l:"ячсмитьбюаво",m:"rnd"},
+{t:"Короткие слова",w:["дом","тон","нота","рана","сила","волна","слово","мотор","книга","город","поле","вода","окно","сын","лето"],m:"w"},
+{t:"Все буквы",w:["привет мир","я учусь печатать","слепая печать","быстро и точно","пальцы помнят","не смотри на клавиши"],m:"w"}];
+
+let st=0,text=[],pos=0,res=[],keys=0,errs=0,t0=0,tm=null,done=false;
+const $=id=>document.getElementById(id);
+
+// ---------- Сохранение настроек  ----------
+function save(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+function load(k){try{return localStorage.getItem(k)}catch(e){return null}}
+
+// ---------- Тема: светлая / тёмная ----------
+let theme=load("theme")||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light");
+function applyTheme(){
+  document.documentElement.setAttribute("data-theme",theme);
+  $("theme").textContent=theme==="dark"?"☀️ Светлая":"🌙 Тёмная";
+}
+$("theme").onclick=()=>{theme=theme==="dark"?"light":"dark";save("theme",theme);applyTheme()};
+applyTheme();
+
+// ---------- Звуки ----------
+// f — частота (Гц), type — форма волны, d — длительность (сек), v — громкость (0..1)
+const SOUNDS=[
+  {name:"Мягкий", ok:{f:660, type:"sine",     d:0.05, v:0.05}, bad:{f:180, type:"square",   d:0.09, v:0.04}},
+  {name:"Клик",   ok:{f:1200,type:"triangle", d:0.02, v:0.06}, bad:{f:150, type:"sawtooth", d:0.10, v:0.04}},
+  {name:"Низкий", ok:{f:330, type:"sine",     d:0.07, v:0.07}, bad:{f:110, type:"square",   d:0.12, v:0.04}},
+  {name:"Выкл"}
+];
+let sndIdx=Number(load("snd"))||0;
+if(sndIdx<0||sndIdx>=SOUNDS.length)sndIdx=0;
+function sndLabel(){$("snd").textContent=(SOUNDS[sndIdx].ok?"🔊 ":"🔇 ")+SOUNDS[sndIdx].name}
+$("snd").onclick=()=>{sndIdx=(sndIdx+1)%SOUNDS.length;save("snd",sndIdx);sndLabel();beep(true)};
+sndLabel();
+
+function beep(ok){
+  const S=SOUNDS[sndIdx];
+  if(!S.ok)return;
+  const p=ok?S.ok:S.bad;
+  try{
+    const a=beep.a||(beep.a=new(window.AudioContext||window.webkitAudioContext)());
+    const o=a.createOscillator(), g=a.createGain();
+    o.type=p.type; o.frequency.value=p.f;
+    const t=a.currentTime;
+    g.gain.setValueAtTime(p.v,t);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+p.d);
+    o.connect(g); g.connect(a.destination);
+    o.start(t); o.stop(t+p.d);
+  }catch(e){}
+}
+
+// ---------- Клавиатура ----------
+const kmap={};
+ROWS.forEach(r=>{
+  const d=document.createElement("div");d.className="row";
+  r.forEach(k=>{
+    const[a,w]=k.split("|");
+    const e=document.createElement("div");e.className="k";e.style.flex=w||1;e.textContent=a;
+    if(a==="Пробел"){kmap[" "]=e;e.textContent=""}else if(a.length===1)kmap[a]=e;
+    d.appendChild(e);
+  });
+  $("kb").appendChild(d);
+});
+function hot(c){
+  document.querySelectorAll(".k.hot").forEach(e=>e.classList.remove("hot"));
+  if(!c)return;
+  if(kmap[c])kmap[c].classList.add("hot");
+  $("next").textContent="Следующая клавиша: "+(c===" "?"Пробел":c.toUpperCase());
+}
+
+// ---------- Текст упражнения ----------
+function gen(s){
+  const S=STAGES[s];
+  if(S.m==="pat"){let o=[];for(let i=0;i<28;i++)o.push(S.l[i%S.l.length]);return o}
+  if(S.m==="rnd"){let o=[],p="";while(o.length<30){const c=S.l[Math.floor(Math.random()*S.l.length)];if(c!==p){o.push(c);p=c}}return o}
+  let o=[];while(o.length<34){const w=S.w[Math.floor(Math.random()*S.w.length)];if(o.length)o.push(" ");o.push(...w)}return o;
+}
+
+// Количество букв в строке, показываемых на экране
+function render(){
+  const L=$("line");L.innerHTML="";
+  for(let i=pos;i<pos+19;i++){
+    if(i>=text.length)break;
+    const e=document.createElement("div");e.className="ch";
+    const c=text[i];
+    e.textContent=c===" "?"␣":c.toUpperCase();
+    if(i===pos)e.classList.add("cur");
+    L.appendChild(e);
+  }
+  hot(text[pos]);
+}
+
+// ---------- Статистика ----------
+function stats(){
+  const el=t0?(Date.now()-t0)/1000:0;
+  const m=Math.floor(el/60),s=Math.floor(el%60);
+  $("time").textContent=String(m).padStart(2,"0")+":"+String(s).padStart(2,"0");
+  const good=res.filter(Boolean).length;
+  $("spd").textContent=(el>2?Math.round(good/(el/60)):0)+" зн/мин";
+  $("acc").textContent=(keys?Math.round(good/keys*100):100)+"%";
+  $("err").textContent=errs;
+}
+
+// ---------- Этапы ----------
+function start(s){
+  st=s;clearInterval(tm);t0=0;pos=0;res=[];keys=0;errs=0;done=false;
+  text=gen(s);
+  $("title").textContent=STAGES[s].t;
+  $("stage").textContent="Этап "+(s+1)+"/"+STAGES.length;
+  $("ov").classList.remove("show");
+  stats();render();
+}
+function finish(){
+  done=true;clearInterval(tm);stats();
+  const last=st===STAGES.length-1;
+  $("mh").textContent=last?"Все этапы пройдены!":"Этап пройден";
+  $("mp").textContent=STAGES[st].t;
+  $("mr").innerHTML=`<span class="pill">Скорость<b>${$("spd").textContent}</b></span><span class="pill a">Точность<b>${$("acc").textContent}</b></span><span class="pill e">Ошибки<b>${errs}</b></span>`;
+  $("mn").textContent=last?"Начать сначала":"Следующий этап";
+  $("mn").onclick=()=>start(last?0:st+1);
+  $("ov").classList.add("show");$("mn").focus();
+}
+
+// ---------- Нажатие клавиш ----------
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"){start(st);return}
+  if(done||e.ctrlKey||e.metaKey||e.altKey)return;
+  const c=CODES[e.code];if(!c)return;
+  e.preventDefault();
+  if(!t0){t0=Date.now();tm=setInterval(stats,500)}
+  const el=kmap[c];keys++;
+  if(c===text[pos]){
+    res[pos]=true;pos++;beep(true);
+    if(el){el.classList.add("press");setTimeout(()=>el.classList.remove("press"),100)}
+    stats();
+    if(pos>=text.length){render();finish()}else render();
+  }else{
+    errs++;beep(false);
+    if(el){el.classList.add("err");setTimeout(()=>el.classList.remove("err"),180)}
+    const cur=document.querySelector(".ch.cur");
+    if(cur){cur.classList.add("shake");setTimeout(()=>cur.classList.remove("shake"),220)}
+    stats();
+  }
+});
+$("mrp").onclick=()=>start(st);
+start(0);
+</script>
+</body>
+</html>
