@@ -4,12 +4,32 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Слепая печать</title>
-<link rel="icon" href="icon.svg" type="image/svg+xml"> 
+<link rel="icon" href="icon.svg" type="image/svg+xml">
 <style>
 /*  Светлая тема (по умолчанию)  */
-:root{--bg:#f3f4f9;--box:#e9e9f3;--card:#fff;--ink:#1c1b2e;--mute:#8a89a3;--acc:#6b63d6;--accbg:#e8e6fb;--ok:#3f9b63;--bad:#e0623d;--badbg:#fdeadf;--key:#f4f4fa;--keyb:#e3e3ef;color-scheme:light}
-/*  Тёмная тема: включается, когда у <html> стоит data-theme="dark"  */
-:root[data-theme="dark"]{--bg:#14131f;--box:#2f2e47;--card:#1f1e2e;--ink:#eeeefa;--mute:#9c9bb8;--acc:#9a94f0;--accbg:#33305a;--ok:#62c48a;--bad:#ff8a66;--badbg:#4a2a22;--key:#2a2940;--keyb:#383754;color-scheme:dark}
+:root{--bg:#f3f4f9;--box:#e9e9f3;--card:#fff;--ink:#1c1b2e;--mute:#8a89a3;--acc:#6b63d6;--accbg:#e8e6fb;--ok:#3f9b63;--bad:#e0623d;--badbg:#fdeadf;--key:#f4f4fa;--keyb:#e3e3ef;
+/* цвета зон клавиатуры (взяты с ваших рук), последнее число — насыщенность */
+--zp:rgba(179,112,255,.55);   /* мизинцы — фиолетовый */
+--zr:rgba(255,157,112,.60);   /* безымянные — оранжевый */
+--zm:rgba(113,236,255,.60);   /* средние — голубой */
+--zil:rgba(74,255,182,.50);   /* левый указательный — мятный */
+--zir:rgba(200,255,113,.65);  /* правый указательный — салатовый */
+--zt:rgba(255,113,195,.50);   /* большие пальцы (пробел) — розовый */
+/* подсветка нужной клавиши: фон, цвет буквы */
+--hotbg:#2b25a0;
+--hotfg:#ffffff;
+color-scheme:light}
+/*  Тёмная тема  */
+:root[data-theme="dark"]{--bg:#14131f;--box:#2f2e47;--card:#1f1e2e;--ink:#eeeefa;--mute:#9c9bb8;--acc:#9a94f0;--accbg:#33305a;--ok:#62c48a;--bad:#ff8a66;--badbg:#4a2a22;--key:#2a2940;--keyb:#383754;
+--zp:rgba(179,112,255,.42);
+--zr:rgba(255,157,112,.42);
+--zm:rgba(113,236,255,.38);
+--zil:rgba(74,255,182,.36);
+--zir:rgba(200,255,113,.38);
+--zt:rgba(255,113,195,.40);
+--hotbg:#ffffff;
+--hotfg:#1c1b2e;
+color-scheme:dark}
 *{box-sizing:border-box}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 "Manrope","Segoe UI",system-ui,sans-serif;transition:background .25s,color .25s}
@@ -18,7 +38,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 "Manrope","Seg
 header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:20px;gap:12px}
 h1{margin:0;font-size:30px;font-weight:800}
 header p{margin:4px 0 0;color:var(--mute);font-size:14px}
-.hr{display:flex;align-items:center;gap:12px}
+.hr{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:flex-end}
 .stage{color:var(--ok);font-weight:700;font-size:14px}
 .tbtn{border:1px solid var(--keyb);background:var(--card);color:var(--ink);border-radius:12px;height:38px;padding:0 14px;cursor:pointer;font:inherit;font-size:14px}
 
@@ -28,13 +48,25 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 .top{display:flex;justify-content:space-between;color:var(--mute);font-size:13px}
 .top b{color:var(--ink)}
 
-/*  Строка с буквами: серые плитки, текущая с фиолетовой рамкой  */
-.line{display:flex;justify-content:flex-start;gap:14px;margin:34px 0 36px;padding:6px;overflow:hidden}
-.ch{width:clamp(34px,4.4vw,62px);height:clamp(40px,5.2vw,68px);flex:none;border-radius:16px;display:grid;place-items:center;font-size:clamp(18px,2.4vw,30px);font-weight:700;color:var(--mute);border:2px solid transparent;background:var(--box)}
-.ch.ok{color:var(--ok)}
-.ch.cur{color:var(--acc);background:var(--accbg);border-color:var(--acc);transform:scale(1.06)}
+/*  Строка с буквами: лента, текущая буква всегда по центру  */
+.line{
+  overflow:hidden;
+  margin:26px 0 28px;
+  padding:20px 0;
+  /* плавное растворение по краям */
+  -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14%,#000 86%,transparent 100%);
+          mask-image:linear-gradient(90deg,transparent 0,#000 14%,#000 86%,transparent 100%);
+}
+.track{
+  display:flex;gap:14px;width:max-content;position:relative;
+  transition:transform .18s ease;           /* скорость скольжения ленты */
+}
+.ch{width:clamp(34px,4.4vw,62px);height:clamp(40px,5.2vw,68px);flex:none;border-radius:16px;display:grid;place-items:center;font-size:clamp(18px,2.4vw,30px);font-weight:700;color:var(--mute);border:2px solid transparent;background:var(--box);transition:opacity .18s,margin .18s,transform .18s}
+.ch.ok{color:var(--ok);opacity:.55}          /* уже напечатанные: зелёные и бледнее */
+.ch.cur{color:var(--acc);background:var(--accbg);border-color:var(--acc);transform:scale(1.50);opacity:1;margin:0 clamp(10px,1.6vw,22px);font-size: clamp(26px,2.8vw,38px)}
 .ch.cur.shake{animation:sh .2s;border-color:var(--bad);color:var(--bad)}
 @keyframes sh{25%{translate:-6px}75%{translate:6px}}
+@media (prefers-reduced-motion:reduce){.track{transition:none}}
 
 .stats{display:flex;gap:12px;flex-wrap:wrap}
 .pill{padding:8px 16px;border-radius:14px;background:var(--key);font-size:13px;color:var(--mute)}
@@ -42,17 +74,51 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 .pill.a{background:var(--accbg)}
 .pill.e{background:var(--badbg)}
 
-.kh{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.kh{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .kh h2{margin:0;font-size:18px}
-.kh small{color:var(--mute)}
 .next{background:var(--badbg);color:var(--bad);font-weight:700;font-size:13px;padding:7px 16px;border-radius:14px}
 
-.kb{flex:1;display:flex;flex-direction:column;gap:8px;margin-top:20px;min-height:260px}
-.row{flex:1;display:flex;gap:8px}
-.k{flex:1;min-height:40px;border-radius:12px;background:var(--key);border:1px solid var(--keyb);display:grid;place-items:center;font-size:clamp(14px,1.8vw,22px);font-weight:400;color:var(--mute);text-transform:uppercase;;transition:background .1s}
-.k.hot{background:var(--card);color:var(--acc);font-weight:800;border-color:var(--acc);box-shadow:0 0 0 4px var(--accbg),0 6px 16px rgba(107,99,214,.3)}
+/*  Клавиатура и ладони по бокам \ */
+.stage-area{flex:1;display:flex;align-items:center;justify-content:center;gap:clamp(8px,2vw,32px);margin-top:16px;min-height:260px}
+.kb{flex:0 1 760px;min-width:0;display:flex;flex-direction:column;gap:6px;transition:flex-basis .2s}
+.row{display:flex;gap:6px;height:clamp(32px,4vw,48px)}
+.k{flex:1;height:100%;border-radius:10px;background:var(--key);border:1px solid var(--keyb);display:grid;place-items:center;font-size:clamp(12px,1.4vw,18px);font-weight:400;color:var(--mute);text-transform:uppercase;transition:background .1s,box-shadow .15s,transform .15s}
+
+/* Режим «без рук»: ладони скрыты, клавиатура шире */
+.stage-area.nohands .handbox{display:none}
+.stage-area.nohands .kb{flex-basis:980px}
+.stage-area.nohands .row{height:clamp(36px,4.6vw,58px)}
+
+/* Окраска клавиш по пальцам: атрибут data-z задаётся в скрипте */
+.k[data-z]{color:var(--ink)}
+.k[data-z="lp"],.k[data-z="rp"]{background:var(--zp)}
+.k[data-z="lr"],.k[data-z="rr"]{background:var(--zr)}
+.k[data-z="lm"],.k[data-z="rm"]{background:var(--zm)}
+.k[data-z="li"]{background:var(--zil)}
+.k[data-z="ri"]{background:var(--zir)}
+.k[data-z="th"]{background:var(--zt)}
+
+/* Нужная клавиша: контрастная плитка.
+   Цвета меняются в начале файла: --hotbg (фон) и --hotfg (буква) */
+.k.hot,.k.hot[data-z]{
+  position:relative;z-index:2;
+  transform:scale(1.1);
+  background:var(--hotbg);
+  border-color:var(--hotbg);
+  color:var(--hotfg);
+  font-weight:800;
+  box-shadow:0 0 0 3px var(--card),0 0 0 5px var(--hotbg),0 8px 20px rgba(0,0,0,.35);
+}
 .k.press{background:var(--accbg)}
 .k.err{background:var(--badbg);border-color:var(--bad)}
+
+/*  Ладошки */
+.handbox{position:relative;width:clamp(140px,19vw,280px);aspect-ratio:345/380;flex:none}
+.hclip{position:absolute;inset:0;overflow:hidden}
+.hclip img{position:absolute;max-width:none;height:auto;width:234.78%;pointer-events:none;user-select:none}
+.handbox.l img{left:-20.29%;top:-31.58%}
+.handbox.r img{left:-120.87%;top:-32.11%}
+:root[data-theme="dark"] .hclip img{filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff)}
 
 .ov{position:fixed;inset:0;background:rgba(20,19,40,.45);display:none;place-items:center;z-index:20;padding:20px}
 .ov.show{display:grid}
@@ -63,7 +129,7 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 .btn{background:var(--acc);color:#fff;border:0;border-radius:14px;padding:12px 22px;font:inherit;font-weight:700;cursor:pointer}
 .btn.g{background:var(--key);color:var(--ink);margin-left:6px}
 
-@media(max-width:640px){.line{gap:6px}.row,.kb{gap:4px}.k{border-radius:6px}.card{padding:16px}.tbtn{padding:0 10px}.ch{border-radius:10px}}
+@media(max-width:640px){.track{gap:6px}.row,.kb{gap:4px}.k{border-radius:6px;font-size:11px}.card{padding:16px}.tbtn{padding:0 10px}.ch{border-radius:10px}.handbox{display:none}#handsBtn{display:none}}
 </style>
 </head>
 <body>
@@ -71,6 +137,7 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
   <header>
     <div><h1 id="title">Вспомним прошлое</h1><p>Старайся не смотреть на клавиатуру</p></div>
     <div class="hr">
+      <button class="tbtn" id="handsBtn" aria-label="Показать или скрыть ладони">🖐 Руки: вкл</button>
       <button class="tbtn" id="theme" aria-label="Сменить тему">🌙 Тёмная</button>
       <button class="tbtn" id="snd" aria-label="Звук">🔊 Мягкий</button>
       <div class="stage" id="stage">Этап 1/6</div>
@@ -92,7 +159,11 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
       <h2>Клавиатура</h2>
       <span class="next" id="next">Следующая клавиша: А</span>
     </div>
-    <div class="kb" id="kb"></div>
+    <div class="stage-area" id="area">
+      <div class="handbox l"><div class="hclip"><img src="img/left_hand.png" alt=""></div></div>
+      <div class="kb" id="kb"></div>
+      <div class="handbox r"><div class="hclip"><img src="img/right_hand.png" alt=""></div></div>
+    </div>
   </section>
 </div>
 
@@ -108,6 +179,18 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 // ---------- Данные ----------
 const ROWS=[["ё","1","2","3","4","5","6","7","8","9","0","-","=","⌫|2"],["Tab|1.5","й","ц","у","к","е","н","г","ш","щ","з","х","ъ","\\|1.5"],["Caps|1.8","ф","ы","в","а","п","р","о","л","д","ж","э","Enter|2.2"],["Shift|2.3","я","ч","с","м","и","т","ь","б","ю",".","Shift|2.3"],["Ctrl|1.4","Alt|1.4","Пробел|7","Alt|1.4","Ctrl|1.4"]];
 const CODES={KeyQ:"й",KeyW:"ц",KeyE:"у",KeyR:"к",KeyT:"е",KeyY:"н",KeyU:"г",KeyI:"ш",KeyO:"щ",KeyP:"з",BracketLeft:"х",BracketRight:"ъ",KeyA:"ф",KeyS:"ы",KeyD:"в",KeyF:"а",KeyG:"п",KeyH:"р",KeyJ:"о",KeyK:"л",KeyL:"д",Semicolon:"ж",Quote:"э",KeyZ:"я",KeyX:"ч",KeyC:"с",KeyV:"м",KeyB:"и",KeyN:"т",KeyM:"ь",Comma:"б",Period:"ю",Space:" "};
+
+// Какой палец нажимает какую клавишу (l — левая рука, r — правая; p — мизинец, r — безымянный, m — средний, i — указательный)
+const ZONES={
+  lp:"ё1йфя",    lr:"2цыч",     lm:"3увс",     li:"45кепами",
+  ri:"67нгроть", rm:"8шлб",     rr:"9щдю",     rp:"0-=зхъ\\жэ."
+};
+function zoneOf(c){
+  if(c==="Пробел")return "th";                          // пробел — большие пальцы
+  for(const z in ZONES) if(ZONES[z].includes(c)) return z;
+  return null;                                           // Tab, Shift, Enter и т.п. остаются серыми
+}
+
 const STAGES=[
 {t:"Вспомним прошлое",l:"таон",m:"pat"},
 {t:"Домашний ряд",l:"фывапролджо",m:"rnd"},
@@ -119,11 +202,14 @@ const STAGES=[
 let st=0,text=[],pos=0,res=[],keys=0,errs=0,t0=0,tm=null,done=false;
 const $=id=>document.getElementById(id);
 
-// ---------- Сохранение настроек  ----------
+// ---------- Сохранение настроек ----------
 function save(k,v){try{localStorage.setItem(k,v)}catch(e){}}
 function load(k){try{return localStorage.getItem(k)}catch(e){return null}}
 
-// ---------- Тема: светлая / тёмная ----------
+// После клика кнопка теряет фокус, чтобы пробел при печати не нажимал её
+document.querySelectorAll(".tbtn").forEach(b=>b.addEventListener("click",()=>b.blur()));
+
+// ---------- Тема ----------
 let theme=load("theme")||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light");
 function applyTheme(){
   document.documentElement.setAttribute("data-theme",theme);
@@ -131,6 +217,15 @@ function applyTheme(){
 }
 $("theme").onclick=()=>{theme=theme==="dark"?"light":"dark";save("theme",theme);applyTheme()};
 applyTheme();
+
+// ---------- Ладони: показать / скрыть ----------
+let showHands=load("hands")!=="0";                       // по умолчанию руки показаны
+function applyHands(){
+  $("area").classList.toggle("nohands",!showHands);
+  $("handsBtn").textContent=showHands?"🖐 Руки: вкл":"🖐 Руки: выкл";
+}
+$("handsBtn").onclick=()=>{showHands=!showHands;save("hands",showHands?"1":"0");applyHands()};
+applyHands();
 
 // ---------- Звуки ----------
 // f — частота (Гц), type — форма волны, d — длительность (сек), v — громкость (0..1)
@@ -169,11 +264,15 @@ ROWS.forEach(r=>{
   r.forEach(k=>{
     const[a,w]=k.split("|");
     const e=document.createElement("div");e.className="k";e.style.flex=w||1;e.textContent=a;
+    const z=zoneOf(a);                                   // цвет клавиши по пальцу
+    if(z)e.dataset.z=z;
     if(a==="Пробел"){kmap[" "]=e;e.textContent=""}else if(a.length===1)kmap[a]=e;
     d.appendChild(e);
   });
   $("kb").appendChild(d);
 });
+
+// Подсветка нужной клавиши
 function hot(c){
   document.querySelectorAll(".k.hot").forEach(e=>e.classList.remove("hot"));
   if(!c)return;
@@ -189,18 +288,42 @@ function gen(s){
   let o=[];while(o.length<34){const w=S.w[Math.floor(Math.random()*S.w.length)];if(o.length)o.push(" ");o.push(...w)}return o;
 }
 
-// Количество букв в строке, показываемых на экране
-function render(){
+// ---------- Лента с буквами ----------
+let chEls=[];
+
+// Создаём ленту один раз на этап: все буквы стоят в ряд
+function buildLine(){
   const L=$("line");L.innerHTML="";
-  for(let i=pos;i<pos+19;i++){
-    if(i>=text.length)break;
+  const tr=document.createElement("div");tr.className="track";tr.id="track";
+  chEls=text.map(c=>{
     const e=document.createElement("div");e.className="ch";
-    const c=text[i];
     e.textContent=c===" "?"␣":c.toUpperCase();
-    if(i===pos)e.classList.add("cur");
-    L.appendChild(e);
-  }
+    tr.appendChild(e);
+    return e;
+  });
+  L.appendChild(tr);
+}
+
+// Сдвигаем ленту так, чтобы текущая буква оказалась по центру
+function centerLine(instant){
+  const L=$("line"),tr=$("track");
+  const cur=chEls[pos]||chEls[chEls.length-1];
+  if(!tr||!cur)return;
+  if(instant)tr.style.transition="none";
+  const x=L.clientWidth/2-(cur.offsetLeft+cur.offsetWidth/2);
+  tr.style.transform=`translateX(${x}px)`;
+  if(instant){void tr.offsetWidth;tr.style.transition="";}
+}
+window.addEventListener("resize",()=>centerLine(true));
+
+// Обновляем состояние букв: пройденные, текущая, будущие
+function render(instant){
+  chEls.forEach((e,i)=>{
+    e.classList.toggle("ok",i<pos);
+    e.classList.toggle("cur",i===pos);
+  });
   hot(text[pos]);
+  centerLine(instant);
 }
 
 // ---------- Статистика ----------
@@ -221,7 +344,7 @@ function start(s){
   $("title").textContent=STAGES[s].t;
   $("stage").textContent="Этап "+(s+1)+"/"+STAGES.length;
   $("ov").classList.remove("show");
-  stats();render();
+  stats();buildLine();render(true);
 }
 function finish(){
   done=true;clearInterval(tm);stats();
@@ -246,7 +369,8 @@ document.addEventListener("keydown",e=>{
     res[pos]=true;pos++;beep(true);
     if(el){el.classList.add("press");setTimeout(()=>el.classList.remove("press"),100)}
     stats();
-    if(pos>=text.length){render();finish()}else render();
+    render();
+    if(pos>=text.length)finish();
   }else{
     errs++;beep(false);
     if(el){el.classList.add("err");setTimeout(()=>el.classList.remove("err"),180)}
